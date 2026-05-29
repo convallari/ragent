@@ -18,5 +18,8 @@
     "@ant-design/icons": "^5.5.2",
     "zustand": "^5.0.2"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5"
+  }
 }

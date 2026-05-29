@@ -29,6 +29,7 @@ export function AgentChat() {
             placeholder="行业过滤"
             allowClear
             options={[
+              { label: "金融工程", value: "金融工程" },
               { label: "新能源", value: "新能源" },
               { label: "半导体", value: "半导体" },
               { label: "银行", value: "银行" }

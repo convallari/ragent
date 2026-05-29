@@ -35,7 +35,8 @@ def get_evaluation_service() -> EvaluationService:
 
 
 def get_rag_pipeline() -> RAGPipeline:
-    return RAGPipeline(InMemoryRetriever(), KeywordReranker(), ContextCompressor())
+    settings = get_settings()
+    return RAGPipeline(InMemoryRetriever(index_path=settings.report_index_path), KeywordReranker(), ContextCompressor())
 
 
 def get_reasoning_pipeline() -> ReasoningPipeline:

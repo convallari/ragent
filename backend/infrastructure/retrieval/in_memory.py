@@ -3,12 +3,14 @@ from datetime import date
 
 from backend.domain.interfaces.retrieval import BaseRetriever
 from backend.domain.models.document import Document
+from backend.infrastructure.retrieval.document_index import load_documents_from_jsonl
 from backend.infrastructure.retrieval.sample_data import SAMPLE_DOCUMENTS
 
 
 class InMemoryRetriever(BaseRetriever):
-    def __init__(self, documents: list[Document] | None = None) -> None:
-        self.documents = documents or SAMPLE_DOCUMENTS
+    def __init__(self, documents: list[Document] | None = None, index_path: str | None = None) -> None:
+        indexed_documents = load_documents_from_jsonl(index_path) if index_path else []
+        self.documents = documents or indexed_documents or SAMPLE_DOCUMENTS
 
     async def retrieve(self, query: str, filters: dict, top_k: int) -> list[Document]:
         query_terms = self._tokens(query)

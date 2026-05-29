@@ -10,6 +10,7 @@
 - SSE 流式问答：`POST /api/v1/chat`
 - 会话历史、报告检索、反馈、Prompt 管理接口
 - React + TypeScript 前端：流式对话、行业过滤、引用展开、反馈按钮
+- 本地 PDF 入库：解析 `paperdata/*.pdf`，生成 `.rag_index/reports.jsonl`
 
 ## 本地运行
 
@@ -17,6 +18,7 @@
 
 ```bash
 pip install -r requirements.txt
+python -c "from celery_worker.tasks import rebuild_index; print(rebuild_index())"
 uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -30,6 +32,14 @@ npm run dev
 
 打开 `http://127.0.0.1:5173`，可以尝试提问：`2025年宁德时代海外营收占比是多少？`
 
+如果你把研报 PDF 放进 `paperdata/`，先执行索引命令，或调用：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/admin/reindex
+```
+
+当前仓库已默认忽略 `paperdata/` 和 `.rag_index/`，避免把 PDF 与本地索引提交到版本库。
+
 ## 测试
 
 ```bash
@@ -41,6 +51,7 @@ npm run build
 ## 后续替换点
 
 - `backend/infrastructure/retrieval/in_memory.py` 替换为 Elasticsearch / Milvus 混合检索
+- `backend/infrastructure/ingestion/pdf_indexer.py` 可继续增强为表格抽取、OCR、版面识别
 - `backend/infrastructure/retrieval/reranker.py` 替换为 bge-reranker 或 Cohere Rerank
 - `backend/infrastructure/llm/rule_based.py` 替换为 OpenAI、本地模型或 LangChain 适配器
 - `backend/infrastructure/storage/in_memory.py` 替换为 Redis / PostgreSQL

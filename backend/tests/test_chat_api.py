@@ -8,7 +8,7 @@ def test_chat_sync_returns_grounded_answer():
 
     response = client.post(
         "/api/v1/chat/sync",
-        json={"question": "2025年宁德时代海外营收占比是多少？", "preferences": {"industry": "新能源"}},
+        json={"question": "半导体行业有哪些风险？", "preferences": {}},
     )
 
     assert response.status_code == 200

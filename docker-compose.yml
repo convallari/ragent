@@ -5,8 +5,16 @@ services:
     volumes:
       - .:/app
     command: sh -c "pip install -r requirements.txt && uvicorn backend.main:app --host 0.0.0.0 --port 8000"
+    environment:
+      RAG_POSTGRES_DSN: postgresql://rag:rag@postgres:5432/rag
+      RAG_ELASTICSEARCH_URL: http://elasticsearch:9200
+      RAG_RETRIEVAL_BACKEND: elasticsearch
+      RAG_STORAGE_BACKEND: postgres
     ports:
       - "8000:8000"
+    depends_on:
+      - postgres
+      - elasticsearch
 
   frontend:
     image: node:22-alpine
@@ -39,5 +47,6 @@ services:
       discovery.type: single-node
       xpack.security.enabled: "false"
       ES_JAVA_OPTS: -Xms512m -Xmx512m
+      cluster.routing.allocation.disk.threshold_enabled: "false"
     ports:
       - "9200:9200"

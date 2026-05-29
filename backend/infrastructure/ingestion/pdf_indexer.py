@@ -24,6 +24,20 @@ class PDFReportIndexer:
         self.chunk_overlap = chunk_overlap
 
     def rebuild(self, paper_dir: str | Path, index_path: str | Path) -> PDFIndexResult:
+        documents, pdf_count, skipped = self.parse_directory_with_errors(paper_dir)
+        save_documents_to_jsonl(documents, index_path)
+        return PDFIndexResult(
+            pdf_count=pdf_count,
+            document_count=len(documents),
+            index_path=str(index_path),
+            skipped_files=skipped,
+        )
+
+    def parse_directory(self, paper_dir: str | Path) -> list[Document]:
+        documents, _, _ = self.parse_directory_with_errors(paper_dir)
+        return documents
+
+    def parse_directory_with_errors(self, paper_dir: str | Path) -> tuple[list[Document], int, list[str]]:
         paper_path = Path(paper_dir)
         pdf_files = sorted(paper_path.glob("*.pdf")) if paper_path.exists() else []
         documents: list[Document] = []
@@ -35,13 +49,7 @@ class PDFReportIndexer:
             except Exception as exc:  # PDF extraction should not fail the whole batch.
                 skipped.append(f"{pdf_file.name}: {exc}")
 
-        save_documents_to_jsonl(documents, index_path)
-        return PDFIndexResult(
-            pdf_count=len(pdf_files),
-            document_count=len(documents),
-            index_path=str(index_path),
-            skipped_files=skipped,
-        )
+        return documents, len(pdf_files), skipped
 
     def _parse_pdf(self, pdf_file: Path) -> list[Document]:
         metadata = self._metadata_from_filename(pdf_file)

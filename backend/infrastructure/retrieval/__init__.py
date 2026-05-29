@@ -1,4 +1,13 @@
+from backend.infrastructure.retrieval.elasticsearch_retriever import HybridElasticsearchRetriever
+from backend.infrastructure.retrieval.elasticsearch_store import ElasticsearchReportStore
 from backend.infrastructure.retrieval.in_memory import InMemoryRetriever
 from backend.infrastructure.retrieval.reranker import KeywordReranker
+from backend.infrastructure.retrieval.resilient import FallbackRetriever
 
-__all__ = ["InMemoryRetriever", "KeywordReranker"]
+__all__ = [
+    "ElasticsearchReportStore",
+    "FallbackRetriever",
+    "HybridElasticsearchRetriever",
+    "InMemoryRetriever",
+    "KeywordReranker",
+]

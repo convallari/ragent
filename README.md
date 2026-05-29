@@ -11,6 +11,7 @@
 - 会话历史、报告检索、反馈、Prompt 管理接口
 - React + TypeScript 前端：流式对话、行业过滤、引用展开、反馈按钮
 - 本地 PDF 入库：解析 `paperdata/*.pdf`，生成 `.rag_index/reports.jsonl`
+- 生产适配层：Elasticsearch Hybrid Retrieval 与 PostgreSQL 会话/反馈存储
 
 ## 本地运行
 
@@ -21,6 +22,13 @@ pip install -r requirements.txt
 python -c "from celery_worker.tasks import rebuild_index; print(rebuild_index())"
 uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
+默认配置会优先连接：
+
+- Elasticsearch: `http://127.0.0.1:9200`
+- PostgreSQL: `postgresql://rag:rag@127.0.0.1:5432/rag`
+
+如果服务没有启动，系统会回退到 JSONL/内存实现，便于本地开发；启动 `docker compose up postgres elasticsearch` 后，再执行重建索引即可写入 ES。
 
 前端：
 
@@ -51,6 +59,8 @@ npm run build
 ## 后续替换点
 
 - `backend/infrastructure/retrieval/in_memory.py` 替换为 Elasticsearch / Milvus 混合检索
+- `backend/infrastructure/retrieval/elasticsearch_retriever.py` 已实现 BM25 + dense vector 的 Hybrid Retrieval
+- `backend/infrastructure/storage/postgres.py` 已实现 PostgreSQL 会话和反馈持久化
 - `backend/infrastructure/ingestion/pdf_indexer.py` 可继续增强为表格抽取、OCR、版面识别
 - `backend/infrastructure/retrieval/reranker.py` 替换为 bge-reranker 或 Cohere Rerank
 - `backend/infrastructure/llm/rule_based.py` 替换为 OpenAI、本地模型或 LangChain 适配器

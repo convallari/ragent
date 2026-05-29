@@ -6,9 +6,15 @@ from backend.application.session_service import SessionService
 from backend.config.settings import get_settings
 from backend.domain.llm_harness import CitationValidator, PromptRegistry, ReasoningPipeline
 from backend.domain.rag import ContextCompressor, RAGPipeline
+from backend.infrastructure.embedding import HashingEmbedder
 from backend.infrastructure.llm import RuleBasedLLM
-from backend.infrastructure.retrieval import InMemoryRetriever, KeywordReranker
-from backend.infrastructure.storage import InMemoryFeedbackRepository, InMemorySessionRepository
+from backend.infrastructure.retrieval import FallbackRetriever, HybridElasticsearchRetriever, InMemoryRetriever, KeywordReranker
+from backend.infrastructure.storage import (
+    InMemoryFeedbackRepository,
+    InMemorySessionRepository,
+    PostgresFeedbackRepository,
+    PostgresSessionRepository,
+)
 
 
 @lru_cache
@@ -17,12 +23,24 @@ def get_prompt_registry() -> PromptRegistry:
 
 
 @lru_cache
-def get_session_repository() -> InMemorySessionRepository:
+def get_session_repository():
+    settings = get_settings()
+    if settings.storage_backend == "postgres":
+        try:
+            return PostgresSessionRepository(settings.postgres_dsn)
+        except Exception:
+            return InMemorySessionRepository()
     return InMemorySessionRepository()
 
 
 @lru_cache
-def get_feedback_repository() -> InMemoryFeedbackRepository:
+def get_feedback_repository():
+    settings = get_settings()
+    if settings.storage_backend == "postgres":
+        try:
+            return PostgresFeedbackRepository(settings.postgres_dsn)
+        except Exception:
+            return InMemoryFeedbackRepository()
     return InMemoryFeedbackRepository()
 
 
@@ -36,7 +54,18 @@ def get_evaluation_service() -> EvaluationService:
 
 def get_rag_pipeline() -> RAGPipeline:
     settings = get_settings()
-    return RAGPipeline(InMemoryRetriever(index_path=settings.report_index_path), KeywordReranker(), ContextCompressor())
+    fallback = InMemoryRetriever(index_path=settings.report_index_path)
+    if settings.retrieval_backend == "elasticsearch":
+        embedder = HashingEmbedder(settings.embedding_dimension)
+        primary = HybridElasticsearchRetriever(
+            url=settings.elasticsearch_url,
+            index_name=settings.elasticsearch_index,
+            embedder=embedder,
+        )
+        retriever = FallbackRetriever(primary, fallback)
+    else:
+        retriever = fallback
+    return RAGPipeline(retriever, KeywordReranker(), ContextCompressor())
 
 
 def get_reasoning_pipeline() -> ReasoningPipeline:

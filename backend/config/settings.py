@@ -16,7 +16,14 @@ class Settings(BaseSettings):
     storage_backend: str = "postgres"
     elasticsearch_url: str = "http://127.0.0.1:9200"
     elasticsearch_index: str = "research_reports"
-    embedding_dimension: int = 384
+    embedding_backend: str = "openai"
+    embedding_dimension: int = 1536
+    openai_embedding_model: str = "text-embedding-3-large"
+    openai_api_key: str | None = None
+    llm_backend: str = "openai"
+    openai_chat_model: str = "gpt-4o-mini"
+    reranker_backend: str = "cross_encoder"
+    cross_encoder_model: str = "BAAI/bge-reranker-v2-m3"
     postgres_dsn: str = "postgresql://rag:rag@127.0.0.1:5432/rag"
 
     model_config = SettingsConfigDict(env_file=".env", env_prefix="RAG_")

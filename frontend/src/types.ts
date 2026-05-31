@@ -23,3 +23,20 @@ export interface ChatRequest {
   question: string;
   preferences: Record<string, unknown>;
 }
+
+export type ReportItem = Citation;
+
+export interface FeedbackItem {
+  session_id: string;
+  rating: "useful" | "not_useful";
+  message_id?: string;
+  comment?: string;
+}
+
+export interface PromptTemplate {
+  name: string;
+  version: string;
+  system: string;
+  user: string;
+  few_shot_examples: any[];
+}

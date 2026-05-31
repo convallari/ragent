@@ -22,3 +22,7 @@ class InMemoryFeedbackRepository(BaseFeedbackRepository):
 
     async def save_feedback(self, feedback: FeedbackRequest) -> None:
         self.items.append(feedback)
+
+    async def list_feedback(self, limit: int = 50) -> list[FeedbackRequest]:
+        limit = max(1, min(int(limit), 500))
+        return list(reversed(self.items))[:limit]

@@ -21,3 +21,7 @@ class BaseFeedbackRepository(ABC):
     @abstractmethod
     async def save_feedback(self, feedback: FeedbackRequest) -> None:
         raise NotImplementedError
+
+    @abstractmethod
+    async def list_feedback(self, limit: int = 50) -> list[FeedbackRequest]:
+        raise NotImplementedError

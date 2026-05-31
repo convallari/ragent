@@ -1,5 +1,6 @@
 import re
 import asyncio
+from typing import Any
 
 from backend.domain.interfaces.retrieval import BaseReranker
 from backend.domain.models.document import Document
@@ -44,6 +45,51 @@ class CrossEncoderReranker(BaseReranker):
 
             self._model = CrossEncoder(self.model_name, trust_remote_code=True)
         return self._model
+
+
+class CohereReranker(BaseReranker):
+    def __init__(self, api_key: str, base_url: str, model: str, timeout: float = 20.0) -> None:
+        if not api_key:
+            raise ValueError("Cohere API key is required")
+        self.api_key = api_key
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.timeout = timeout
+
+    async def rerank(self, query: str, documents: list[Document], top_k: int) -> list[Document]:
+        if not documents:
+            return []
+        return await asyncio.to_thread(self._rerank_sync, query, documents, top_k)
+
+    def _rerank_sync(self, query: str, documents: list[Document], top_k: int) -> list[Document]:
+        import httpx
+
+        payload = {
+            "model": self.model,
+            "query": query,
+            "top_n": min(max(int(top_k), 1), len(documents)),
+            "documents": [f"{doc.metadata.title}\n{doc.content}" for doc in documents],
+        }
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        url = f"{self.base_url}/v1/rerank"
+        with httpx.Client(timeout=self.timeout) as client:
+            response = client.post(url, json=payload, headers=headers)
+        if response.status_code >= 400:
+            raise RuntimeError(f"Cohere rerank failed: {response.status_code} {response.text}")
+        data: dict[str, Any] = response.json()
+        results = data.get("results", [])
+        reranked: list[Document] = []
+        for item in results:
+            index = int(item.get("index", -1))
+            if index < 0 or index >= len(documents):
+                continue
+            copied = documents[index].model_copy(deep=True)
+            copied.score = float(item.get("relevance_score", 0.0))
+            reranked.append(copied)
+        return reranked
 
 
 class KeywordReranker(BaseReranker):

@@ -1,6 +1,8 @@
 import json
 from uuid import uuid4
 
+from opentelemetry import trace
+
 from backend.config.settings import Settings
 from backend.domain.llm_harness.pipeline import ReasoningPipeline
 from backend.domain.models.chat import ChatMessage, ChatRequest, ChatResponse
@@ -22,7 +24,12 @@ class QAOrchestrator:
         self.settings = settings
 
     async def answer(self, request: ChatRequest) -> ChatResponse:
-        trace_id = str(uuid4())
+        span = trace.get_current_span()
+        span_context = span.get_span_context() if span else None
+        if span_context and span_context.trace_id:
+            trace_id = f"{span_context.trace_id:032x}"
+        else:
+            trace_id = str(uuid4())
         session = await self.session_service.get_or_create(request.session_id)
         await self.session_service.append(session, ChatMessage(role="user", content=request.question))
         documents = await self.rag_pipeline.retrieve_context(

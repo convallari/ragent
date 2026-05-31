@@ -5,16 +5,20 @@ services:
     volumes:
       - .:/app
     command: sh -c "pip install -r requirements.txt && uvicorn backend.main:app --host 0.0.0.0 --port 8000"
+    env_file:
+      - .env
     environment:
       RAG_POSTGRES_DSN: postgresql://rag:rag@postgres:5432/rag
       RAG_ELASTICSEARCH_URL: http://elasticsearch:9200
       RAG_RETRIEVAL_BACKEND: elasticsearch
       RAG_STORAGE_BACKEND: postgres
+      RAG_REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     depends_on:
       - postgres
       - elasticsearch
+      - redis
 
   frontend:
     image: node:22-alpine
@@ -26,6 +30,25 @@ services:
       - "5173:5173"
     depends_on:
       - backend
+
+  celery-worker:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "pip install -r requirements.txt && celery -A celery_worker.app.celery_app worker -l info -Q rag-admin,rag-eval"
+    env_file:
+      - .env
+    environment:
+      RAG_POSTGRES_DSN: postgresql://rag:rag@postgres:5432/rag
+      RAG_ELASTICSEARCH_URL: http://elasticsearch:9200
+      RAG_RETRIEVAL_BACKEND: elasticsearch
+      RAG_STORAGE_BACKEND: postgres
+      RAG_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+      - postgres
+      - elasticsearch
 
   redis:
     image: redis:7-alpine

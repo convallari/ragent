@@ -5,7 +5,7 @@ import { MessageBubble } from "../../components/Chat/MessageBubble";
 import { useChatStream } from "../../hooks/useChatStream";
 import { useChatStore } from "../../stores/chatStore";
 
-export function AgentChat() {
+export function AgentChat({ activeKey, onNavigate }: { activeKey: string; onNavigate: (key: string) => void }) {
   const [form] = Form.useForm();
   const { ask } = useChatStream();
   const { messages, streaming } = useChatStore();
@@ -24,18 +24,32 @@ export function AgentChat() {
             <h1>金融研报 RAG Agent</h1>
             <p>基于研报片段检索、压缩、引用校验的可追溯问答</p>
           </div>
-          <Select
-            className="industrySelect"
-            placeholder="行业过滤"
-            allowClear
-            options={[
-              { label: "金融工程", value: "金融工程" },
-              { label: "新能源", value: "新能源" },
-              { label: "半导体", value: "半导体" },
-              { label: "银行", value: "银行" }
-            ]}
-            onChange={(value) => form.setFieldValue("industry", value)}
-          />
+          <Space wrap>
+            <Select
+              className="industrySelect"
+              placeholder="行业过滤"
+              allowClear
+              options={[
+                { label: "金融工程", value: "金融工程" },
+                { label: "新能源", value: "新能源" },
+                { label: "半导体", value: "半导体" },
+                { label: "银行", value: "银行" }
+              ]}
+              onChange={(value) => form.setFieldValue("industry", value)}
+            />
+            <Button type={activeKey === "chat" ? "primary" : "default"} onClick={() => onNavigate("chat")}>
+              Chat
+            </Button>
+            <Button type={activeKey === "reports" ? "primary" : "default"} onClick={() => onNavigate("reports")}>
+              Reports
+            </Button>
+            <Button type={activeKey === "evaluation" ? "primary" : "default"} onClick={() => onNavigate("evaluation")}>
+              Evaluation
+            </Button>
+            <Button type={activeKey === "admin" ? "primary" : "default"} onClick={() => onNavigate("admin")}>
+              Admin
+            </Button>
+          </Space>
         </header>
 
         <div className="messages">

@@ -1,4 +1,5 @@
 import type { ChatRequest, Citation } from "../types";
+import { apiFetch } from "./base";
 
 type Handlers = {
   onToken: (content: string) => void;
@@ -7,7 +8,7 @@ type Handlers = {
 };
 
 export async function streamChat(request: ChatRequest, handlers: Handlers): Promise<void> {
-  const response = await fetch("/api/v1/chat", {
+  const response = await apiFetch("/api/v1/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request)
@@ -45,7 +46,7 @@ function dispatchEvent(rawEvent: string, handlers: Handlers): void {
 }
 
 export async function sendFeedback(sessionId: string, rating: "useful" | "not_useful"): Promise<void> {
-  await fetch("/api/v1/evaluation/feedback", {
+  await apiFetch("/api/v1/evaluation/feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ session_id: sessionId, rating })

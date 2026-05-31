@@ -71,6 +71,9 @@ class PostgresFeedbackRepository(BaseFeedbackRepository):
     async def save_feedback(self, feedback: FeedbackRequest) -> None:
         await asyncio.to_thread(self._save_feedback_sync, feedback)
 
+    async def list_feedback(self, limit: int = 50) -> list[FeedbackRequest]:
+        return await asyncio.to_thread(self._list_feedback_sync, limit)
+
     def _save_feedback_sync(self, feedback: FeedbackRequest) -> None:
         payload = json.loads(feedback.model_dump_json())
         with psycopg.connect(self.dsn) as conn:
@@ -87,6 +90,15 @@ class PostgresFeedbackRepository(BaseFeedbackRepository):
                     Jsonb(payload),
                 ),
             )
+
+    def _list_feedback_sync(self, limit: int) -> list[FeedbackRequest]:
+        limit = max(1, min(int(limit), 500))
+        with psycopg.connect(self.dsn, row_factory=dict_row) as conn:
+            rows = conn.execute(
+                "select payload from answer_feedback order by created_at desc limit %s",
+                (limit,),
+            ).fetchall()
+        return [FeedbackRequest.model_validate(row["payload"]) for row in rows]
 
     def _ensure_schema(self) -> None:
         with psycopg.connect(self.dsn) as conn:

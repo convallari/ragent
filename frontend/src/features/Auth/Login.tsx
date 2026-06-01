@@ -18,12 +18,10 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     <main className="authShell">
       <Card className="authCard" title="金融研报 RAG 登录">
         <Form form={form} layout="vertical" onFinish={submit}>
-          <Form.Item name="username" label="用户名" rules={[{ required: true, message: "请输入用户名" }]}
->
+          <Form.Item name="username" label="用户名" rules={[{ required: true, message: "请输入用户名" }]}>
             <Input placeholder="admin" />
           </Form.Item>
-          <Form.Item name="password" label="密码" rules={[{ required: true, message: "请输入密码" }]}
->
+          <Form.Item name="password" label="密码" rules={[{ required: true, message: "请输入密码" }]}>
             <Input.Password placeholder="请输入密码" />
           </Form.Item>
           <Button type="primary" htmlType="submit" block>

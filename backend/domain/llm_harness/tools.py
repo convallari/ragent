@@ -107,11 +107,15 @@ def _documents_from_api(payload: dict) -> list[Document]:
         if isinstance(item, dict) and "doc_id" in item and "metadata" in item:
             extracted.append(Document.model_validate(item))
         elif isinstance(item, dict) and "content" in item:
+            metadata_payload = item.get("metadata") or {
+                "report_id": item.get("doc_id", "tool-extract"),
+                "title": item.get("title", "工具提取"),
+            }
             extracted.append(
                 Document(
                     doc_id=item.get("doc_id", "tool-extract"),
                     content=item["content"],
-                    metadata=DocumentMetadata.model_validate(item.get("metadata", {})),
+                    metadata=DocumentMetadata.model_validate(metadata_payload),
                     score=float(item.get("score", 0.0)),
                     highlights=item.get("highlights", []),
                 )

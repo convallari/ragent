@@ -1,0 +1,32 @@
+{{- if .Values.services.embedding.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-embedding
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-embedding
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-embedding
+    spec:
+      containers:
+        - name: embedding
+          image: {{ .Values.services.embedding.image }}
+          ports:
+            - containerPort: {{ .Values.services.embedding.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: embedding
+spec:
+  selector:
+    app: {{ .Release.Name }}-embedding
+  ports:
+    - port: {{ .Values.services.embedding.port }}
+      targetPort: {{ .Values.services.embedding.port }}
+{{- end }}

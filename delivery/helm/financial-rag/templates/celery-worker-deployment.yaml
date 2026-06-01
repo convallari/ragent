@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-celery
+  labels:
+    app: {{ .Release.Name }}-celery
+spec:
+  replicas: {{ .Values.replicaCount.celery }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-celery
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-celery
+    spec:
+      containers:
+        - name: celery
+          image: {{ .Values.image.celery }}
+          command: ["celery", "-A", "celery_worker.app.celery_app", "worker", "-l", "info", "-Q", "rag-admin,rag-eval"]
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-rag-config
+            - secretRef:
+                name: {{ .Release.Name }}-rag-secrets
+          volumeMounts:
+            - name: jwt-keys
+              mountPath: /secrets
+              readOnly: true
+          resources: {{ toYaml .Values.resources.celery | nindent 12 }}
+      volumes:
+        - name: jwt-keys
+          secret:
+            secretName: {{ .Release.Name }}-rag-secrets
+            items:
+              - key: jwt_private.pem
+                path: jwt_private.pem
+              - key: jwt_public.pem
+                path: jwt_public.pem

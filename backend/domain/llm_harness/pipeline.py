@@ -54,6 +54,8 @@ class ReasoningPipeline:
                     documents=expanded_documents,
                     context=source_list(expanded_documents),
                 )
+            if isinstance(result, dict) and result.get("usage"):
+                llm_span.set_attribute("llm.usage", str(result["usage"]))
             answer = result["content"]
             with tracer.start_as_current_span("Validator.check") as validator_span:
                 ok, errors = await asyncio.to_thread(self.validator.validate, answer, expanded_documents)

@@ -54,6 +54,8 @@ class ElasticsearchReportStore:
                 "page_number": {"type": "integer"},
                 "doc_type": {"type": "keyword"},
                 "source_url": {"type": "keyword"},
+                "layout_summary": {"type": "text"},
+                "table_count": {"type": "integer"},
                 "embedding": {
                     "type": "dense_vector",
                     "dims": self.embedder.dimension,
@@ -90,6 +92,8 @@ class ElasticsearchReportStore:
             "page_number": metadata.page_number,
             "doc_type": metadata.doc_type,
             "source_url": metadata.source_url,
+            "layout_summary": metadata.layout_summary,
+            "table_count": metadata.table_count,
             "embedding": embedding,
         }
 
@@ -109,6 +113,8 @@ def source_to_document(source: dict[str, Any], score: float = 0.0) -> Document:
             page_number=source.get("page_number"),
             doc_type=source.get("doc_type"),
             source_url=source.get("source_url"),
+            layout_summary=source.get("layout_summary"),
+            table_count=source.get("table_count"),
         ),
         score=score,
     )

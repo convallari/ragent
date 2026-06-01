@@ -1,0 +1,88 @@
+image:
+  backend: ghcr.io/your-org/financial-rag-backend:latest
+  frontend: ghcr.io/your-org/financial-rag-frontend:latest
+  celery: ghcr.io/your-org/financial-rag-backend:latest
+
+replicaCount:
+  backend: 2
+  frontend: 1
+  celery: 1
+
+service:
+  backend:
+    type: ClusterIP
+    port: 8000
+  frontend:
+    type: ClusterIP
+    port: 5173
+
+ingress:
+  enabled: true
+  className: nginx
+  host: rag.local
+
+resources:
+  backend: {}
+  frontend: {}
+  celery: {}
+
+external:
+  redis:
+    enabled: false
+    host: redis
+    port: 6379
+  postgres:
+    enabled: false
+    host: postgres
+    port: 5432
+  elasticsearch:
+    enabled: false
+    host: elasticsearch
+    port: 9200
+
+secrets:
+  openaiApiKey: ""
+  cohereApiKey: ""
+  jwtPrivateKey: ""
+  jwtPublicKey: ""
+  adminPassword: ""
+
+config:
+  rag:
+    embeddingModel: text-embedding-v4
+    chatModel: qwen3.6-plus
+    embeddingDimension: 1024
+    redisUrl: redis://redis:6379/0
+    postgresDsn: postgresql://rag:rag@postgres:5432/rag
+    elasticsearchUrl: http://elasticsearch:9200
+    elasticsearchIndex: research_reports
+    cohereBaseUrl: https://api.cohere.com
+    openaiBaseUrl: https://dashscope.aliyuncs.com/compatible-mode/v1
+
+services:
+  redis:
+    enabled: true
+    image: redis:7-alpine
+  postgres:
+    enabled: true
+    image: postgres:16-alpine
+  elasticsearch:
+    enabled: true
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+  reranker:
+    enabled: false
+    image: ghcr.io/your-org/financial-rag-reranker:latest
+    port: 9000
+  embedding:
+    enabled: false
+    image: ghcr.io/your-org/financial-rag-embedding:latest
+    port: 9001
+
+hpa:
+  backend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    cpuUtilization: 70
+  reranker:
+    enabled: false

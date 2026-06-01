@@ -101,20 +101,16 @@ export function Admin({ activeKey, onNavigate }: { activeKey: string; onNavigate
 
           <Card title="编辑 Prompt" className="panel">
             <Form form={form} layout="vertical" onFinish={submitPrompt}>
-              <Form.Item name="name" label="名称" rules={[{ required: true, message: "请输入名称" }]}
->
+              <Form.Item name="name" label="名称" rules={[{ required: true, message: "请输入名称" }]}>
                 <Input placeholder="final_answer" />
               </Form.Item>
-              <Form.Item name="version" label="版本" rules={[{ required: true, message: "请输入版本" }]}
->
+              <Form.Item name="version" label="版本" rules={[{ required: true, message: "请输入版本" }]}>
                 <Input placeholder="1.0" />
               </Form.Item>
-              <Form.Item name="system" label="System Prompt" rules={[{ required: true, message: "请输入 system" }]}
->
+              <Form.Item name="system" label="System Prompt" rules={[{ required: true, message: "请输入 system" }]}>
                 <Input.TextArea autoSize={{ minRows: 4, maxRows: 10 }} />
               </Form.Item>
-              <Form.Item name="user" label="User Prompt" rules={[{ required: true, message: "请输入 user" }]}
->
+              <Form.Item name="user" label="User Prompt" rules={[{ required: true, message: "请输入 user" }]}>
                 <Input.TextArea autoSize={{ minRows: 4, maxRows: 10 }} />
               </Form.Item>
               <Button type="primary" htmlType="submit" block>

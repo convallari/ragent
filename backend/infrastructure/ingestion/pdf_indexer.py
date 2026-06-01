@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from pypdf import PdfReader
+import pdfplumber
+import pytesseract
 
 from backend.domain.models.document import Document, DocumentMetadata
 from backend.infrastructure.retrieval.document_index import save_documents_to_jsonl
@@ -53,23 +54,34 @@ class PDFReportIndexer:
 
     def _parse_pdf(self, pdf_file: Path) -> list[Document]:
         metadata = self._metadata_from_filename(pdf_file)
-        reader = PdfReader(str(pdf_file))
         documents: list[Document] = []
 
-        for page_index, page in enumerate(reader.pages, start=1):
-            text = self._normalize_text(page.extract_text() or "")
-            if not text:
-                continue
-            for chunk_index, chunk in enumerate(self._chunk_text(text), start=1):
-                doc_hash = hashlib.sha1(f"{pdf_file.name}:{page_index}:{chunk_index}".encode("utf-8")).hexdigest()[:10]
-                page_metadata = metadata.model_copy(update={"page_number": page_index})
-                documents.append(
-                    Document(
-                        doc_id=f"{metadata.report_id}-p{page_index}-c{chunk_index}-{doc_hash}",
-                        content=chunk,
-                        metadata=page_metadata,
-                    )
+        with pdfplumber.open(pdf_file) as pdf:
+            for page_index, page in enumerate(pdf.pages, start=1):
+                text = self._normalize_text(page.extract_text() or "")
+                tables = self._extract_tables(page)
+                if len(text) < 20:
+                    text = self._normalize_text(self._ocr_page(page) or text)
+                merged = self._merge_text_and_tables(text, tables)
+                if not merged:
+                    continue
+                layout_summary = self._layout_summary(page, tables)
+                page_metadata = metadata.model_copy(
+                    update={
+                        "page_number": page_index,
+                        "layout_summary": layout_summary,
+                        "table_count": len(tables),
+                    }
                 )
+                for chunk_index, chunk in enumerate(self._chunk_text(merged), start=1):
+                    doc_hash = hashlib.sha1(f"{pdf_file.name}:{page_index}:{chunk_index}".encode("utf-8")).hexdigest()[:10]
+                    documents.append(
+                        Document(
+                            doc_id=f"{metadata.report_id}-p{page_index}-c{chunk_index}-{doc_hash}",
+                            content=chunk,
+                            metadata=page_metadata,
+                        )
+                    )
         return documents
 
     def _metadata_from_filename(self, pdf_file: Path) -> DocumentMetadata:
@@ -116,6 +128,41 @@ class PDFReportIndexer:
     def _normalize_text(self, text: str) -> str:
         normalized = re.sub(r"\s+", " ", text)
         return normalized.strip()
+
+    def _extract_tables(self, page) -> list[list[list[str]]]:
+        tables = page.extract_tables() or []
+        return [table for table in tables if table]
+
+    def _merge_text_and_tables(self, text: str, tables: list[list[list[str]]]) -> str:
+        if not tables:
+            return text
+        table_blocks = []
+        for table in tables:
+            table_blocks.append(self._table_to_markdown(table))
+        blocks = [block for block in [text, "\n\n".join(table_blocks)] if block]
+        return "\n\n".join(blocks).strip()
+
+    def _table_to_markdown(self, table: list[list[str]]) -> str:
+        if not table:
+            return ""
+        header = [cell or "" for cell in table[0]]
+        rows = [[cell or "" for cell in row] for row in table[1:]]
+        lines = ["| " + " | ".join(header) + " |", "| " + " | ".join(["---"] * len(header)) + " |"]
+        for row in rows:
+            lines.append("| " + " | ".join(row) + " |")
+        return "\n".join(lines)
+
+    def _ocr_page(self, page) -> str:
+        try:
+            pytesseract.get_tesseract_version()
+        except Exception as exc:
+            raise RuntimeError("Tesseract OCR is required for scanned PDFs") from exc
+        image = page.to_image(resolution=300).original
+        return pytesseract.image_to_string(image, lang="chi_sim+eng")
+
+    def _layout_summary(self, page, tables: list[list[list[str]]]) -> str:
+        words = page.extract_words() or []
+        return f"words={len(words)} tables={len(tables)} width={page.width} height={page.height}"
 
     def _chunk_text(self, text: str) -> list[str]:
         if len(text) <= self.chunk_chars:

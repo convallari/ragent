@@ -139,8 +139,11 @@ class OfflineEvaluationRunner:
         self.output_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def _is_regression(self, current: dict, previous: dict) -> bool:
-        for key in ["retrieval_recall_at_k", "mrr", "citation_valid_rate", "phrase_hit_rate", "hallucination_rate"]:
+        for key in ["retrieval_recall_at_k", "mrr", "citation_valid_rate", "phrase_hit_rate"]:
             if key in current and key in previous and current[key] + 0.05 < previous[key]:
+                return True
+        if "hallucination_rate" in current and "hallucination_rate" in previous:
+            if current["hallucination_rate"] > previous["hallucination_rate"] + 0.05:
                 return True
         return False
 

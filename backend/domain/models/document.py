@@ -14,6 +14,8 @@ class DocumentMetadata(BaseModel):
     page_number: int | None = None
     doc_type: str | None = None
     source_url: str | None = None
+    layout_summary: str | None = None
+    table_count: int | None = None
 
 
 class Document(BaseModel):
